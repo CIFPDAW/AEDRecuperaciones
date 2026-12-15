@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Test AED · UT1 y UT3</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b5c53'/><path d='M8 17l5 5 11-12' fill='none' stroke='white' stroke-width='3.5'/></svg>">
+<style>
+:root{--bg:#f4f6f4;--card:#fff;--ink:#16211f;--mut:#586662;--line:#d3dbd7;--acc:#0b5c53;--on:#fff;--soft:#e0eeea;--ok:#17693a;--okb:#e1f3e7;--ko:#a62a22;--kob:#fbe8e5;--code:#eef1ef}
+@media(prefers-color-scheme:dark){:root{--bg:#111816;--card:#19231f;--ink:#e7eeeb;--mut:#9fb0aa;--line:#33413c;--acc:#6fd0bd;--on:#08231e;--soft:#1f3832;--ok:#84dba3;--okb:#17351f;--ko:#ffa59b;--kob:#40201c;--code:#111916}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.75rem;line-height:1.2;margin:0 0 6px}h2{font-size:1.1rem;margin:30px 0 10px}
+p{margin:0 0 12px}.mut{color:var(--mut)}.small{font-size:.9rem}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:10px 16px;min-height:44px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 150px}
+.sel{text-align:left}.sel[aria-pressed=true]{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}
+.sel b{display:block}.sel span{color:var(--mut);font-size:.9rem}
+.topics{display:flex;flex-wrap:wrap;gap:8px}.topics button{padding:6px 12px;font-size:.92rem;min-height:40px}
+.link{border:0;background:none;text-decoration:underline;padding:6px 4px;color:var(--acc)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:10px 0 22px}.bar i{display:block;height:100%;background:var(--acc)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.q{font-size:1.2rem;font-weight:600;margin:6px 0 14px;text-wrap:pretty}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.5;margin:0 0 16px}
+code,pre{font-family:ui-monospace,Consolas,monospace}code{background:var(--code);border-radius:4px;padding:1px 4px;font-size:.9em;overflow-wrap:anywhere}
+.opt{display:flex;gap:12px;width:100%;text-align:left;margin-bottom:10px;padding:12px 14px}
+.opt>b{flex:none;width:1.2em;color:var(--mut)}.opt:disabled{opacity:1}
+.opt.pick{border-color:var(--acc);background:var(--soft)}
+.opt.ok{border-color:var(--ok);background:var(--okb)}.opt.ko{border-color:var(--ko);background:var(--kob)}
+.opt em{margin-left:auto;font-style:normal;font-weight:600;font-size:.85rem;white-space:nowrap}.ok em{color:var(--ok)}.ko em{color:var(--ko)}
+.why{border-radius:10px;background:var(--card);border:1px solid var(--line);padding:12px 16px;margin:14px 0}
+.note{font-size:3.2rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.rev{border-top:1px solid var(--line);padding:16px 0}.rev p{margin-bottom:8px}
+table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:12px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="questions.js"></script>
+<script>
+const $=document.getElementById('app'),KEY='aed-test-v1';
+let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+S.h=S.h||{}; // id -> 1 última bien, 0 última mal
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const md=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const NAMES={UT1:'Manejo de ficheros en Java',UT3:'ORM con Hibernate'};
+let cfg={u:'UT1',mode:'p',n:20,off:new Set()},run=null;
+const ofUnit=u=>Q.filter(q=>q.u===u),topics=u=>[...new Set(ofUnit(u).map(q=>q.t))];
+const pool=()=>ofUnit(cfg.u).filter(q=>!cfg.off.has(q.t)),bad=()=>ofUnit(cfg.u).filter(q=>S.h[q.id]===0);
+const press=(on,attr,txt,cls='sel')=>`<button class="${cls}" aria-pressed="${on}" ${attr}>${txt}</button>`;
+
+function home(){
+  run=null;const p=pool(),f=bad();
+  const card=u=>{const a=ofUnit(u),h=a.filter(q=>q.id in S.h),b=h.filter(q=>S.h[q.id]).length;
+    return press(cfg.u===u,`data-u="${u}"`,`<b>${u} · ${NAMES[u]}</b><span>${a.length} preguntas · ${h.length?`${h.length} hechas, ${b} bien`:'sin empezar'}</span>`)};
+  $.innerHTML=`<h1>Test de Acceso a Datos</h1><p class="mut">Repaso para la recuperación de UT1 y UT3. Tu progreso se guarda en este navegador.</p>
+  <h2>Unidad</h2><div class="row">${card('UT1')}${card('UT3')}</div>
+  <h2>Modo</h2><div class="row">${press(cfg.mode==='p','data-m="p"','<b>Práctica</b><span>Corrige y explica al momento</span>')}${press(cfg.mode==='e','data-m="e"','<b>Examen</b><span>Nota y corrección al final</span>')}</div>
+  <h2>Número de preguntas</h2><div class="topics">${[10,20,40,0].map(n=>press(cfg.n===n,`data-n="${n}"`,n||`Todas (${p.length})`)).join('')}</div>
+  <div class="top"><h2>Temas</h2><button class="link" data-all>${cfg.off.size?'Marcar todos':'Quitar todos'}</button></div>
+  <div class="topics">${topics(cfg.u).map((t,i)=>press(!cfg.off.has(t),`data-t="${i}"`,`${esc(t)} (${ofUnit(cfg.u).filter(q=>q.t===t).length})`)).join('')}</div>
+  <div class="row" style="margin-top:28px"><button class="main" data-go ${p.length?'':'disabled'}>${p.length?`Empezar ${cfg.u}`:'Marca algún tema'}</button>
+  ${f.length?`<button data-bad>Repasar falladas (${f.length})</button>`:''}</div>
+  <p class="mut small" style="margin-top:28px">Preguntas nuevas hechas a partir del temario de clase. No son las del examen oficial.</p>`;
+}
+function start(list,n){
+  let l=shuf(list);
+  // primero las que no se han hecho, para no repetir
+  l.sort((a,b)=>(a.id in S.h)-(b.id in S.h));
+  if(n)l=shuf(l.slice(0,n));
+  run={mode:cfg.mode,i:0,t0:Date.now(),l:l.map(q=>({q,o:shuf([q.a,...q.o]),r:null}))};ask();
+}
+function ask(){
+  const x=run.l[run.i],q=x.q,done=run.mode==='p'&&x.r!==null,last=run.i===run.l.length-1;
+  $.innerHTML=`<div class="top"><span class="mut small">${q.u} · ${esc(q.t)}</span><button class="link" data-end>Terminar</button></div>
+  <div class="bar"><i style="width:${100*(run.i+(x.r!==null))/run.l.length}%"></i></div>
+  <p class="mut small">Pregunta ${run.i+1} de ${run.l.length}</p><div class="q">${md(q.q)}</div>${q.c?`<pre>${esc(q.c)}</pre>`:''}
+  ${x.o.map((o,i)=>{let c='',e='';if(done){if(o===q.a){c='ok';e='<em>Correcta</em>'}else if(i===x.r){c='ko';e='<em>Tu respuesta</em>'}}else if(i===x.r)c='pick';
+    return `<button class="opt ${c}" data-o="${i}" ${done?'disabled':''} ${run.mode==='e'?`aria-pressed="${i===x.r}"`:''}><b>${'abcd'[i]}</b><span>${md(o)}</span>${e}</button>`}).join('')}
+  <div aria-live="polite">${done?`<div class="why"><b>${x.o[x.r]===q.a?'Bien.':'No es esa.'}</b> ${md(q.e)}</div>`:''}</div>
+  <div class="row">${run.mode==='e'&&run.i?'<button data-prev>Anterior</button>':''}${run.mode==='e'||done?`<button class="main" data-next>${last?'Ver resultado':run.mode==='e'&&x.r===null?'Dejar en blanco':'Siguiente'}</button>`:''}</div>`;
+  if(done)$.querySelector('[data-next]').focus({preventScroll:false});
+}
+const good=x=>x.r!==null&&x.o[x.r]===x.q.a;
+function answer(i){const x=run.l[run.i];if(run.mode==='p'){if(x.r!==null)return;x.r=i;S.h[x.q.id]=good(x)?1:0;save()}else x.r=i;ask()}
+function finish(){
+  const l=run.mode==='p'?run.l.filter(x=>x.r!==null):run.l;if(!l.length)return home();
+  if(run.mode==='e'&&!run.saved){l.forEach(x=>{if(x.r!==null)S.h[x.q.id]=good(x)?1:0});save();run.saved=1}
+  run.end=1;const g=l.filter(good).length,m=Math.max(1,Math.round((Date.now()-run.t0)/60000)),f=l.filter(x=>!good(x)),by={};
+  l.forEach(x=>{const b=by[x.q.t]=by[x.q.t]||[0,0];b[1]++;if(good(x))b[0]++});
+  run.f=f;
+  $.innerHTML=`<h1>Resultado</h1><p class="note">${(10*g/l.length).toFixed(1).replace('.',',')}<span class="mut" style="font-size:1.2rem"> / 10</span></p>
+  <p>${g} bien de ${l.length}, en ${m} min.</p><div class="row"><button class="main" data-home>Hacer otro test</button>${f.length?`<button data-again>Repetir las ${f.length} falladas</button>`:''}</div>
+  <h2>Por tema</h2><table>${Object.entries(by).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([t,b])=>`<tr><td>${esc(t)}</td><td>${b[0]} de ${b[1]}</td></tr>`).join('')}</table>
+  ${f.length?`<h2>Para repasar</h2>${f.map(x=>`<div class="rev"><p><b>${md(x.q.q)}</b></p>${x.q.c?`<pre>${esc(x.q.c)}</pre>`:''}<p class="small">Tu respuesta: ${x.r===null?'en blanco':md(x.o[x.r])}</p><p>Correcta: ${md(x.q.a)}</p><p class="mut small">${md(x.q.e)}</p></div>`).join('')}`:''}`;
+  scrollTo(0,0);
+}
+$.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('u'in d){cfg.u=d.u;cfg.off.clear();home()}else if('m'in d){cfg.mode=d.m;home()}else if('n'in d){cfg.n=+d.n;home()}
+  else if('t'in d){const t=topics(cfg.u)[d.t];cfg.off.has(t)?cfg.off.delete(t):cfg.off.add(t);home()}
+  else if('all'in d){cfg.off.size?cfg.off.clear():topics(cfg.u).forEach(t=>cfg.off.add(t));home()}
+  else if('go'in d){start(pool(),cfg.n);scrollTo(0,0)}else if('bad'in d){start(bad(),cfg.n);scrollTo(0,0)}
+  else if('o'in d)answer(+d.o);else if('prev'in d){run.i--;ask();scrollTo(0,0)}
+  else if('next'in d){if(run.i===run.l.length-1)finish();else{run.i++;ask();scrollTo(0,0)}}
+  else if('end'in d){if(run.mode==='p'||confirm('¿Terminar ya? Las que faltan contarán como en blanco.'))finish()}
+  else if('home'in d){home();scrollTo(0,0)}else if('again'in d){const l=run.f.map(x=>x.q);start(l,0);scrollTo(0,0)}});
+addEventListener('keydown',e=>{if(!run||run.end||e.ctrlKey||e.metaKey||e.altKey)return;const i='abcd'.indexOf(e.key.toLowerCase()),j='1234'.indexOf(e.key);const k=i>=0?i:j;if(k>=0&&e.key.length===1&&run.l[run.i].o[k]!==undefined)answer(k)});
+home();
+</script>
+</body>
+</html>
